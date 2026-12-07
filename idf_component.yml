@@ -1,0 +1,7 @@
+# Manifest of the ESP-IDF component. The version is the same as ADAPTER_VERSION_STRING and as the tag of the repository.
+version: "0.1.0"
+description: "ESP-IDF adapter for portable C99 sensor libraries: I2C and SPI transfer, delay and clock."
+url: "https://github.com/fabianodacunti/adapter-esp-idf"
+license: "MIT"
+dependencies:
+  idf: ">=6.1"
