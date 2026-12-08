@@ -21,6 +21,11 @@ extern "C" {
 #endif
 
 /* *****************************************************************************
+ * Includes
+ ******************************************************************************/
+#include <stdint.h>
+
+/* *****************************************************************************
  * Public Macros
  ******************************************************************************/
 
@@ -43,6 +48,22 @@ extern "C" {
 #define ADAPTER_BUS_ERR_TIMEOUT (3)
 /** @brief Any other bus failure. */
 #define ADAPTER_BUS_ERR_OTHER (4)
+
+/* *****************************************************************************
+ * Public Functions
+ ******************************************************************************/
+
+/**
+ * @brief Waits for the given time.
+ * @param[in] ms Time to wait, in ms; the function waits at least this long and yields the CPU to other tasks.
+ */
+void adapter_delay_ms(uint32_t ms);
+
+/**
+ * @brief Time since the start, in microseconds.
+ * @return Monotonic time, in microseconds; never goes back.
+ */
+uint64_t adapter_now_us(void);
 
 #ifdef __cplusplus
 }
