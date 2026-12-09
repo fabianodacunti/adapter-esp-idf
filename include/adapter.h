@@ -23,7 +23,11 @@ extern "C" {
 /* *****************************************************************************
  * Includes
  ******************************************************************************/
+#include <stddef.h>
 #include <stdint.h>
+
+#include "driver/i2c_master.h"
+#include "esp_err.h"
 
 /* *****************************************************************************
  * Public Macros
@@ -49,6 +53,27 @@ extern "C" {
 /** @brief Any other bus failure. */
 #define ADAPTER_BUS_ERR_OTHER (4)
 
+/** @brief Timeout of one I2C transaction, in ms, when the caller has no better value. */
+#define ADAPTER_I2C_TIMEOUT_DEFAULT_MS (50)
+
+/**
+ * @brief Fills the I2C members of the interfaces of a library: the transfer function and the context.
+ * @param handle Pointer to an initialized adapter_i2c_t; it must live as long as the library instance uses it.
+ * @note Use inside an initializer, together with the delay: {ADAPTER_I2C_INTERFACES(&bus), .delay_ms =
+ *       adapter_delay_ms}.
+ */
+#define ADAPTER_I2C_INTERFACES(handle) .i2c_transfer = adapter_i2c_transfer, .context = (handle)
+
+/* *****************************************************************************
+ * Public Types
+ ******************************************************************************/
+
+/** @brief One I2C device: the context that adapter_i2c_transfer() receives. */
+typedef struct {
+    i2c_master_dev_handle_t device; /**< Device created on the bus by adapter_i2c_init(); holds the address. */
+    int timeout_ms;                 /**< Timeout of one transaction, in ms. */
+} adapter_i2c_t;
+
 /* *****************************************************************************
  * Public Functions
  ******************************************************************************/
@@ -64,6 +89,38 @@ void adapter_delay_ms(uint32_t ms);
  * @return Monotonic time, in microseconds; never goes back.
  */
 uint64_t adapter_now_us(void);
+
+/**
+ * @brief Creates one I2C device on a bus that the application created.
+ * @param[out] dev        Device to initialize; written only on success.
+ * @param[in]  bus        Handle of the I2C master bus.
+ * @param[in]  address    7-bit address of the chip.
+ * @param[in]  speed_hz   Clock of the device, in Hz; use the fastest the chip and the bus accept.
+ * @param[in]  timeout_ms Timeout of one transaction, in ms; zero or negative is ADAPTER_I2C_TIMEOUT_DEFAULT_MS.
+ * @return ESP_OK, ESP_ERR_INVALID_ARG for a null pointer, a null bus, an address above 0x7F or a zero clock, or the
+ *         error of the ESP-IDF driver.
+ */
+esp_err_t adapter_i2c_init(adapter_i2c_t *dev, i2c_master_bus_handle_t bus, uint16_t address, uint32_t speed_hz,
+                           int timeout_ms);
+
+/**
+ * @brief Removes the I2C device from the bus and clears dev. The bus stays.
+ * @param[in,out] dev Device created by adapter_i2c_init().
+ * @return ESP_OK, ESP_ERR_INVALID_ARG for a null pointer or a device that was not initialized, or the error of the
+ *         ESP-IDF driver.
+ */
+esp_err_t adapter_i2c_deinit(adapter_i2c_t *dev);
+
+/**
+ * @brief One I2C transaction: write, read, or write then read with a repeated start.
+ * @param[in]  context   Pointer to an initialized adapter_i2c_t.
+ * @param[in]  tx        Bytes to send (may be NULL when tx_length is 0).
+ * @param[in]  tx_length Number of bytes to send.
+ * @param[out] rx        Buffer for the bytes to read (may be NULL when rx_length is 0).
+ * @param[in]  rx_length Number of bytes to read.
+ * @return ADAPTER_BUS_OK only if every byte was transferred; otherwise an ADAPTER_BUS_ERR_* value.
+ */
+int adapter_i2c_transfer(void *context, const uint8_t *tx, size_t tx_length, uint8_t *rx, size_t rx_length);
 
 #ifdef __cplusplus
 }
