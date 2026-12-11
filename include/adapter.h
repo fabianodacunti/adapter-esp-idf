@@ -13,6 +13,37 @@
  * @copyright SPDX-License-Identifier: MIT
  ******************************************************************************/
 
+/**
+ * @defgroup adapter_contract Contract of the ESP-IDF adapter
+ *
+ * - Bus: the application creates the bus (i2c_new_master_bus(), spi_bus_initialize()) and the adapter creates one
+ *   device on it (adapter_i2c_init(), adapter_spi_init()). The pins, the pull-up resistors and the power belong to
+ *   the application.
+ * - Transfer functions: adapter_i2c_transfer() and adapter_spi_transfer() have the signature that every library
+ *   asks for. They block until the transaction ends, never keep the tx and rx pointers after returning, and
+ *   transfer every byte or report an error.
+ * - Error codes: ADAPTER_BUS_OK (0), ADAPTER_BUS_ERR_ARG (1), ADAPTER_BUS_ERR_NACK (2), ADAPTER_BUS_ERR_TIMEOUT (3)
+ *   and ADAPTER_BUS_ERR_OTHER (4), the same numbers as the BUS codes of the libraries. Only I2C reports a NACK.
+ * - Timeout: each I2C transaction has the timeout of its adapter_i2c_t. The ESP-IDF SPI driver has no timeout for a
+ *   blocking transaction, so SPI has none.
+ * - Tasks: different devices on the same I2C bus may be used from different tasks, because the ESP-IDF driver
+ *   serializes the transactions of a bus. One device is used by one task at a time.
+ * - Life cycle: the device is created before the init function of a library and removed with adapter_i2c_deinit() or
+ *   adapter_spi_deinit() after the library instance is no longer used. The bus is never deleted by the adapter.
+ * - Delay and clock: adapter_delay_ms() waits at least the time asked and yields the CPU; adapter_now_us() is
+ *   monotonic, in microseconds since the start, 64 bits.
+ * - Largest SPI transaction: ADAPTER_SPI_MAX_BYTES bytes (tx plus rx), a compile time constant.
+ *
+ * @par Example
+ * @code
+ * adapter_i2c_t bus = {0};
+ *
+ * if (adapter_i2c_init(&bus, i2c_bus, 0x76U, 400000U, ADAPTER_I2C_TIMEOUT_DEFAULT_MS) == ESP_OK) {
+ *     bmp390_interfaces_t interfaces = {ADAPTER_I2C_INTERFACES(&bus), .delay_ms = adapter_delay_ms};
+ * }
+ * @endcode
+ */
+
 #ifndef ADAPTER_H
 #define ADAPTER_H
 

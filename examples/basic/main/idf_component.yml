@@ -1,0 +1,3 @@
+dependencies:
+  adapter-esp-idf:
+    path: ../../..
